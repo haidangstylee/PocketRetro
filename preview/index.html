@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>PocketRetro • Space Gray Simulator (Bản xem trước trên trình duyệt)</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; min-height: 100vh;
+    background: radial-gradient(circle at 50% 25%, #23262b, #111316 80%);
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #cfd4da;
+    padding: 16px;
+  }
+  .note {
+    max-width: 390px; font-size: 11px; text-align: center; opacity: 0.72;
+    margin-bottom: 12px; line-height: 1.45;
+  }
+  /* iPhone 6s ratio Space Gray handheld console */
+  .console {
+    width: 365px; height: 648px; border-radius: 30px; position: relative;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px),
+      linear-gradient(165deg, #595d63 0%, #45484e 42%, #34373c 100%);
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,0.22),
+      inset 0 -3px 6px rgba(0,0,0,0.45),
+      0 28px 60px rgba(0,0,0,0.65);
+    border: 2px solid rgba(255,255,255,0.12);
+    padding: 18px 18px 20px;
+    display: flex; flex-direction: column;
+  }
+  .screw {
+    position: absolute; width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7c8087, #3d4045);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.3), 0 0 0 1px rgba(0,0,0,0.6);
+  }
+  .screw::after {
+    content: ""; position: absolute; left: 1.5px; top: 3.8px; width: 6px; height: 1.2px;
+    background: rgba(0,0,0,0.55); transform: rotate(28deg);
+  }
+  .screw.tl { top: 14px; left: 14px; }
+  .screw.tr { top: 14px; right: 14px; }
+  .screw.bl { bottom: 14px; left: 14px; }
+  .screw.br { bottom: 14px; right: 14px; }
+
+  .brand {
+    text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 1.6px;
+    color: rgba(215,220,226,0.75); margin-bottom: 10px;
+    text-shadow: 0 -1px 0 rgba(0,0,0,0.5);
+  }
+
+  .bezel {
+    background: #1a1c20; border-radius: 16px; padding: 10px 16px 10px 26px;
+    border: 2px solid #0b0c0e;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.75), 0 1px 0 rgba(255,255,255,0.12);
+    position: relative;
+  }
+  .spec {
+    text-align: center; font-size: 8.5px; letter-spacing: 1px;
+    color: rgba(155,160,168,0.8); margin-bottom: 7px;
+  }
+  .pwr-wrap {
+    position: absolute; left: 7px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .pwr-led {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #ef4438; border: 1px solid #000;
+    box-shadow: 0 0 8px rgba(255,70,50,0.95);
+    transition: all 0.2s;
+  }
+  .pwr-led.off { background: #511f1d; box-shadow: none; }
+  .pwr-txt { font-size: 6.5px; color: rgba(150,155,165,0.8); }
+
+  canvas#lcd {
+    width: 100%; aspect-ratio: 4 / 3; display: block;
+    border-radius: 5px; border: 1.5px solid #0c0d0f;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.35);
+    image-rendering: pixelated;
+  }
+  .bezel-foot {
+    display: flex; justify-content: space-between; margin-top: 7px;
+    font-size: 9.5px; font-weight: 700; color: rgba(190,196,204,0.85);
+  }
+
+  .util-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px;
+    margin: 20px 6px 0;
+  }
+  .btn-util {
+    height: 31px; border-radius: 16px; border: 1.2px solid rgba(255,255,255,0.16);
+    background: linear-gradient(180deg, #43474d, #31343a);
+    color: #ebeff3; font-family: inherit; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.7px; cursor: pointer; position: relative;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.5);
+  }
+  .btn-util:active { transform: scale(0.95) translateY(1px); box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .snd-dot {
+    position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+    width: 6px; height: 6px; border-radius: 50%; background: #59eb73;
+    box-shadow: 0 0 5px rgba(89,235,115,0.85);
+  }
+  .snd-dot.off { background: #484c52; box-shadow: none; }
+
+  .controls-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 34px 8px 0;
+  }
+  .dpad-well {
+    width: 138px; height: 138px; border-radius: 50%;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+    position: relative; box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+  }
+  .dpad-v, .dpad-h {
+    position: absolute; background: linear-gradient(180deg, #2d3035, #1b1d21);
+    border-radius: 7px; box-shadow: 0 4px 6px rgba(0,0,0,0.55);
+  }
+  .dpad-v { width: 46px; height: 126px; left: 46px; top: 6px; }
+  .dpad-h { width: 126px; height: 46px; left: 6px; top: 46px; }
+  .dpad-btn {
+    position: absolute; border: none; background: transparent; cursor: pointer;
+    color: rgba(155,160,168,0.75); font-size: 13px; display: flex;
+    align-items: center; justify-content: center; z-index: 2;
+  }
+  .dpad-btn:active { background: rgba(255,255,255,0.12); border-radius: 6px; }
+  .dpad-up { left: 46px; top: 6px; width: 46px; height: 44px; }
+  .dpad-down { left: 46px; bottom: 6px; width: 46px; height: 44px; }
+  .dpad-left { left: 6px; top: 46px; width: 44px; height: 46px; }
+  .dpad-right { right: 6px; top: 46px; width: 44px; height: 46px; }
+  .dpad-center {
+    position: absolute; left: 53px; top: 53px; width: 32px; height: 32px;
+    border-radius: 50%; background: rgba(12,13,15,0.7);
+    border: 1px solid rgba(255,255,255,0.06); z-index: 1;
+  }
+
+  .ab-wrap { position: relative; width: 148px; height: 138px; }
+  .btn-ab {
+    position: absolute; width: 62px; height: 62px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.18);
+    background: radial-gradient(circle at 35% 30%, #bf2f57, #7d1935);
+    color: #f4f6f8; font-family: inherit; font-size: 18px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 5px 8px rgba(0,0,0,0.55);
+  }
+  .btn-ab:active { transform: scale(0.93) translateY(2px); box-shadow: 0 1px 3px rgba(0,0,0,0.55); }
+  .btn-a { right: 2px; top: 14px; }
+  .btn-b { left: 4px; bottom: 14px; }
+  .ab-hint {
+    position: absolute; bottom: -16px; left: 0; right: 0;
+    text-align: center; font-size: 8.5px; color: rgba(205,210,218,0.68);
+  }
+
+  .bottom-row {
+    margin-top: auto; display: flex; justify-content: center; padding-right: 34px; gap: 18px;
+    position: relative; padding-bottom: 18px;
+  }
+  .btn-pill {
+    width: 74px; height: 26px; border-radius: 13px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: linear-gradient(180deg, #32353a, #212327);
+    color: #ced3d9; font-family: inherit; font-size: 9px; font-weight: 700;
+    cursor: pointer; transform: rotate(-10deg);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .btn-pill:active { transform: rotate(-10deg) scale(0.94); }
+
+  .speaker {
+    position: absolute; right: 24px; bottom: 26px; display: flex; gap: 6px;
+    transform: rotate(-25deg);
+  }
+  .slot {
+    width: 4.5px; height: 34px; border-radius: 3px;
+    background: #141619; box-shadow: 1px 1px 0 rgba(255,255,255,0.10);
+  }
+</style>
+</head>
+<body>
+  <div class="note">
+    <strong>Bản xem trước trình duyệt</strong> của app iOS <code>PocketRetro</code> (iPhone 6s).<br/>
+    Hỗ trợ bàn phím: phím mũi tên, <code>Enter/Z</code> = A, <code>X/Esc</code> = B, <code>L</code> = đèn nền, <code>M</code> = đổi chế độ.
+  </div>
+
+  <div class="console">
+    <div class="screw tl"></div><div class="screw tr"></div>
+    <div class="screw bl"></div><div class="screw br"></div>
+    <div class="brand">POCKET RETRO • SPACE GRAY</div>
+
+    <div class="bezel">
+      <div class="pwr-wrap">
+        <div id="pwrLed" class="pwr-led"></div>
+        <div class="pwr-txt">PWR</div>
+      </div>
+      <div class="spec">DOT MATRIX • 64x48 STN LCD</div>
+      <canvas id="lcd" width="512" height="384"></canvas>
+      <div class="bezel-foot">
+        <span id="modeBadge">MODE: MENU</span>
+        <span id="themeBadge">BL:DMG</span>
+      </div>
+    </div>
+
+    <div class="util-row">
+      <button class="btn-util" id="btnMode">MODE</button>
+      <button class="btn-util" id="btnLight">LIGHT</button>
+      <button class="btn-util" id="btnSound">SOUND<span id="sndDot" class="snd-dot"></span></button>
+    </div>
+
+    <div class="controls-row">
+      <div class="dpad-well">
+        <div class="dpad-v"></div><div class="dpad-h"></div><div class="dpad-center"></div>
+        <button class="dpad-btn dpad-up" data-btn="up">▲</button>
+        <button class="dpad-btn dpad-down" data-btn="down">▼</button>
+        <button class="dpad-btn dpad-left" data-btn="left">◀</button>
+        <button class="dpad-btn dpad-right" data-btn="right">▶</button>
+      </div>
+      <div class="ab-wrap">
+        <button class="btn-ab btn-b" data-btn="b">B</button>
+        <button class="btn-ab btn-a" data-btn="a">A</button>
+        <div class="ab-hint">B: BACK • A: OK</div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <button class="btn-pill" data-btn="select">SELECT</button>
+      <button class="btn-pill" id="btnMenu">MENU</button>
+    </div>
+
+    <div class="speaker">
+      <div class="slot"></div><div class="slot"></div><div class="slot"></div>
+      <div class="slot"></div><div class="slot"></div><div class="slot"></div>
+    </div>
+  </div>
+
+<script>
+const W = 64, H = 48;
+const canvas = document.getElementById("lcd");
+const ctx = canvas.getContext("2d");
+
+const THEMES = [
+  { name:"DMG", bgTop:"#9eb34f", bgBot:"#829640", off:"rgba(110,130,50,0.40)", s1:"rgba(75,95,38,0.55)", s2:"rgba(45,62,25,0.82)", on:"rgba(22,35,16,0.96)", glow:"rgba(205,235,105,0.34)", led:true },
+  { name:"AMB", bgTop:"#e8ad47", bgBot:"#c7842b", off:"rgba(160,100,30,0.28)", s1:"rgba(110,60,15,0.52)", s2:"rgba(68,35,8,0.82)", on:"rgba(35,18,5,0.96)", glow:"rgba(255,198,80,0.38)", led:true },
+  { name:"ICE", bgTop:"#8fc4cc", bgBot:"#6ea1ad", off:"rgba(85,135,148,0.34)", s1:"rgba(48,88,100,0.55)", s2:"rgba(26,56,68,0.82)", on:"rgba(12,28,38,0.96)", glow:"rgba(160,238,252,0.38)", led:true },
+  { name:"OFF", bgTop:"#949b8c", bgBot:"#7a8273", off:"rgba(105,112,96,0.22)", s1:"rgba(74,80,68,0.42)", s2:"rgba(50,55,46,0.72)", on:"rgba(28,32,27,0.90)", glow:"rgba(0,0,0,0)", led:false }
+];
+
+const FONT3 = {
+  "0":["###","# #","# #","# #","###"],"1":[" # ","## "," # "," # ","###"],
+  "2":["###","  #","###","#  ","###"],"3":["###","  #","###","  #","###"],
+  "4":["# #","# #","###","  #","  #"],"5":["###","#  ","###","  #","###"],
+  "6":["###","#  ","###","# #","###"],"7":["###","  #","  #"," # "," # "],
+  "8":["###","# #","###","# #","###"],"9":["###","# #","###","  #","###"],
+  "A":[" # ","# #","###","# #","# #"],"B":["## ","# #","## ","# #","## "],
+  "C":["###","#  ","#  ","#  ","###"],"D":["## ","# #","# #","# #","## "],
+  "E":["###","#  ","## ","#  ","###"],"F":["###","#  ","## ","#  ","#  "],
+  "G":["###","#  ","# #","# #","###"],"H":["# #","# #","###","# #","# #"],
+  "I":["###"," # "," # "," # ","###"],"J":["  #","  #","  #","# #","###"],
+  "K":["# #","# #","## ","# #","# #"],"L":["#  ","#  ","#  ","#  ","###"],
+  "M":["# #","###","###","# #","# #"],"N":["# #","###","###","###","# #"],
+  "O":["###","# #","# #","# #","###"],"P":["###","# #","###","#  ","#  "],
+  "Q":["###","# #","# #","###","  #"],"R":["## ","# #","## ","# #","# #"],
+  "S":["###","#  ","###","  #","###"],"T":["###"," # "," # "," # "," # "],
+  "U":["# #","# #","# #","# #","###"],"V":["# #","# #","# #","# #"," # "],
+  "W":["# #","# #","###","###","# #"],"X":["# #","# #"," # ","# #","# #"],
+  "Y":["# #","# #"," # "," # "," # "],"Z":["###","  #"," # ","#  ","###"],
+  ":":["   "," # ","   "," # ","   "],".":["   ","   ","   ","   "," # "],
+  "/":["  #","  #"," # ","#  ","#  "],"!":[" # "," # "," # ","   "," # "],
+  "-":["   ","   ","###","   ","   "],"<":["  #"," # ","#  "," # ","  #"],
+  ">":["#  "," # ","  #"," # ","#  "]," ":["   ","   ","   ","   ","   "]
+};
+
+const CLOCK = {
+  "0":[" ######## ","##########","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##########"," ######## "],
+  "1":["    ###   ","   ####   ","  #####   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   ","    ###   "," ######## "," ######## "],
+  "2":[" ######## ","##########","##      ##","        ##","        ##","        ##","       ## "," ######## ","######### ","##        ","##        ","##        ","##        ","##        ","##########","##########"],
+  "3":[" ######## ","##########","##      ##","        ##","        ##","        ##","   ###### ","   ###### ","        ##","        ##","        ##","        ##","        ##","##      ##","##########"," ######## "],
+  "4":["##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##########"," #########","        ##","        ##","        ##","        ##","        ##","        ##","        ##","        ##"],
+  "5":["##########","##########","##        ","##        ","##        ","##        ","######### ","##########","        ##","        ##","        ##","        ##","        ##","##      ##","##########"," ######## "],
+  "6":[" ######## ","##########","##      ##","##        ","##        ","##        ","######### ","##########","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##########"," ######## "],
+  "7":["##########","##########","##      ##","        ##","       ## ","       ## ","      ##  ","      ##  ","     ##   ","     ##   ","    ##    ","    ##    ","    ##    ","    ##    ","    ##    ","    ##    "],
+  "8":[" ######## ","##########","##      ##","##      ##","##      ##","##      ##"," ######## "," ######## ","##      ##","##      ##","##      ##","##      ##","##      ##","##      ##","##########"," ######## "],
+  "9":[" ######## ","##########","##      ##","##      ##","##      ##","##      ##","##########"," #########","        ##","        ##","        ##","        ##","        ##","##      ##","##########"," ######## "]
+};
+
+// Web Audio 8-bit chiptune synthesizer
+let audioCtx = null;
+let soundOn = true;
+function beep(notes) {
+  if (!soundOn) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  let t = audioCtx.currentTime;
+  for (const [f, d, v = 0.08] of notes) {
+    if (f > 0) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + d);
+    }
+    t += d;
+  }
+}
+const SFX = {
+  click: () => beep([[880, 0.025, 0.06]]),
+  select: () => beep([[659, 0.045], [988, 0.06]]),
+  mode: () => beep([[440, 0.04], [587, 0.04], [784, 0.07]]),
+  light: () => beep([[1175, 0.03, 0.05], [1568, 0.035, 0.04]]),
+  eat: () => beep([[587, 0.035], [988, 0.055]]),
+  happy: () => beep([[523, 0.05], [659, 0.05], [784, 0.05], [1047, 0.1]]),
+  over: () => beep([[392, 0.09], [330, 0.09], [262, 0.11], [196, 0.18]]),
+  chime: () => beep([[1047, 0.08], [0, 0.04], [1047, 0.14]])
+};
+
+// Framebuffer helpers
+const fb = new Uint8Array(W * H);
+function clear(v = 0) { fb.fill(v); }
+function px(x, y, v = 3) { x |= 0; y |= 0; if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = v; }
+function rect(x, y, w, h, v = 3) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) px(i, j, v); }
+function stroke(x, y, w, h, v = 3) {
+  for (let i = x; i < x + w; i++) { px(i, y, v); px(i, y + h - 1, v); }
+  for (let j = y; j < y + h; j++) { px(x, j, v); px(x + w - 1, j, v); }
+}
+function bmp(x, y, rows, v = 3, dotV = 1) {
+  rows.forEach((r, ry) => [...r].forEach((c, rx) => { if (c === "#") px(x + rx, y + ry, v); else if (c === ".") px(x + rx, y + ry, dotV); }));
+}
+function txt(s, x, y, v = 3) {
+  let cx = x;
+  for (const ch of s.toUpperCase()) {
+    const g = FONT3[ch] || FONT3[" "];
+    bmp(cx, y, g, v, 0);
+    cx += 4;
+  }
+}
+function ctxt(s, y, v = 3) { txt(s, Math.floor((W - (s.length * 4 - 1)) / 2), y, v); }
+function bar(x, y, w, h, r) {
+  stroke(x, y, w, h, 3);
+  const f = Math.round(Math.max(0, Math.min(1, r)) * (w - 2));
+  if (f > 0) rect(x + 1, y + 1, f, h - 2, 3);
+}
+function invert() { for (let i = 0; i < fb.length; i++) fb[i] = 3 - fb[i]; }
+
+let themeIdx = 0;
+let mode = "menu"; // menu, pet, snake, clock, led
+let menuIdx = 0;
+let t = 0;
+
+// Pet state
+const pet = { hunger: 82, happy: 78, energy: 85, hygiene: 88, sleep: false, action: 0, mood: "idle", moodT: 0, toast: "", toastT: 0, stats: false, decay: 0 };
+const PET_A = ["   ##      ##   ","  #  #    #  #  ","  ####    ####  "," ##..######..## "," #............# ","#..##......##..#","#..##......##..#","#..............#","#....#.##.#....#"," #....####....# ","  ##........##  ","  #..######..#  ","  ###      ###  ","                "];
+const PET_B = ["                ","   ##      ##   ","  #  ######  #  "," ##..######..## "," #............# ","#..##......##..#","#..............#","#..............#","#....#.##.#....#"," #....####....# ","  ##........##  ","   ##      ##   ","   ###    ###   ","                "];
+const PET_H = ["   ##      ##   ","  #  ######  #  "," ##..######..## "," #............# ","#..#.#....#.#..#","#.#...#..#...#.#","#..............#","#...##....##...#"," #...######...# ","  ##........##  ","  #..######..#  "," ###        ### ","                ","                "];
+const PET_S = ["                ","                ","   ##      ##   ","  ############  "," ##..........## ","#..###....###..#","#..............#","#.....####.....#"," ##..........## ","  ############  ","  ###      ###  ","                ","                ","                "];
+
+// Snake state
+const sn = { phase:"title", body:[{x:10,y:9},{x:9,y:9},{x:8,y:9},{x:7,y:9}], dir:"r", q:[], food:{x:20,y:9}, score:0, hi:0, wrap:false, acc:0 };
+function snReset() {
+  sn.body = [{x:10,y:9},{x:9,y:9},{x:8,y:9},{x:7,y:9}];
+  sn.dir = "r"; sn.q = []; sn.score = 0; sn.acc = 0; snSpawn();
+}
+function snSpawn() {
+  let p;
+  do { p = { x: Math.floor(Math.random()*30), y: Math.floor(Math.random()*18) }; }
+  while (sn.body.some(s => s.x === p.x && s.y === p.y));
+  sn.food = p;
+}
+
+// Clock state
+const clk = { h24: true, chime: true, inv: false };
+
+// LED marquee state with full Vietnamese support via offscreen canvas
+const LED_PRESETS = ["XIN CHÀO! POCKET RETRO ★", "CHÀO NGÀY MỚI VUI VẺ ♥", "IPHONE 6S • SPACE GRAY", "HÔM NAY THẬT TUYỆT VỜI!", "BẤM A ĐỂ NHẬP CHỮ MỚI"];
+const led = { idx: 0, msg: LED_PRESETS[0], w: 64, bits: new Uint8Array(64*26), x: -64, spd: 3, inv: true };
+function buildLed() {
+  const oc = document.createElement("canvas");
+  const octx = oc.getContext("2d");
+  octx.font = "bold 19px monospace";
+  const tw = Math.max(32, Math.ceil(octx.measureText(led.msg).width) + 10);
+  oc.width = tw; oc.height = 26;
+  octx.fillStyle = "#000"; octx.fillRect(0, 0, tw, 26);
+  octx.fillStyle = "#fff"; octx.font = "bold 19px monospace";
+  octx.textBaseline = "middle"; octx.fillText(led.msg, 4, 14);
+  const d = octx.getImageData(0, 0, tw, 26).data;
+  led.w = tw; led.bits = new Uint8Array(tw * 26);
+  for (let i = 0; i < tw * 26; i++) led.bits[i] = d[i * 4] > 100 ? 3 : 0;
+  led.x = -64;
+}
+buildLed();
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("modeBadge").textContent = "MODE: " + ({menu:"MENU",pet:"THU AO",snake:"RAN",clock:"GIO",led:"LED"}[m]);
+  SFX.mode();
+}
+function applyTheme() {
+  const th = THEMES[themeIdx];
+  document.getElementById("themeBadge").textContent = "BL:" + th.name;
+  document.getElementById("pwrLed").classList.toggle("off", !th.led);
+}
+
+function handleBtn(btn) {
+  if (mode === "menu") {
+    if (btn === "left" || btn === "right") { menuIdx = menuIdx % 2 === 0 ? menuIdx + 1 : menuIdx - 1; SFX.click(); }
+    else if (btn === "up" || btn === "down") { menuIdx = (menuIdx + 2) % 4; SFX.click(); }
+    else if (btn === "a" || btn === "select") setMode(["pet","snake","clock","led"][menuIdx]);
+    return;
+  }
+  if (mode === "pet") {
+    if (pet.stats) { if (btn === "a" || btn === "b" || btn === "select") { pet.stats = false; SFX.click(); } return; }
+    if (btn === "left") { pet.action = (pet.action + 4) % 5; SFX.click(); }
+    else if (btn === "right") { pet.action = (pet.action + 1) % 5; SFX.click(); }
+    else if (btn === "a") {
+      if (pet.action === 0) { pet.hunger = Math.min(100, pet.hunger+22); pet.happy = Math.min(100, pet.happy+5); pet.mood="happy"; pet.moodT=1.5; pet.toast="NGON QUA!"; pet.toastT=1.4; SFX.eat(); }
+      else if (pet.action === 1) { pet.happy = Math.min(100, pet.happy+20); pet.energy = Math.max(0, pet.energy-8); pet.mood="happy"; pet.moodT=1.5; pet.toast="VUI QUA!"; pet.toastT=1.4; SFX.happy(); }
+      else if (pet.action === 2) { pet.sleep = !pet.sleep; pet.mood = pet.sleep?"sleep":"idle"; pet.toast=pet.sleep?"NGU NGON":"XIN CHAO"; pet.toastT=1.4; SFX.select(); }
+      else if (pet.action === 3) { pet.hygiene = 100; pet.mood="happy"; pet.moodT=1.5; pet.toast="SACH SE!"; pet.toastT=1.4; SFX.happy(); }
+      else { pet.stats = true; SFX.select(); }
+    } else if (btn === "select") { pet.stats = true; SFX.select(); }
+    else if (btn === "b") setMode("menu");
+    return;
+  }
+  if (mode === "snake") {
+    if (sn.phase === "title") {
+      if (["left","right","up","down"].includes(btn)) { sn.wrap = !sn.wrap; SFX.click(); }
+      else if (btn === "a" || btn === "select") { snReset(); sn.phase = "playing"; SFX.select(); }
+      else if (btn === "b") setMode("menu");
+    } else if (sn.phase === "playing") {
+      const opp = {up:"d",down:"u",left:"r",right:"l"};
+      const map = {up:"u",down:"d",left:"l",right:"r"};
+      if (map[btn]) {
+        const last = sn.q[sn.q.length-1] || sn.dir;
+        if (last !== opp[btn] && last !== map[btn] && sn.q.length < 2) sn.q.push(map[btn]);
+      } else if (btn === "select" || btn === "a") { sn.phase = "paused"; SFX.click(); }
+      else if (btn === "b") setMode("menu");
+    } else if (sn.phase === "paused") {
+      if (btn === "select" || btn === "a") { sn.phase = "playing"; SFX.click(); }
+      else if (btn === "b") setMode("menu");
+    } else if (sn.phase === "over") {
+      if (btn === "a" || btn === "select") { snReset(); sn.phase = "playing"; SFX.select(); }
+      else if (btn === "b") setMode("menu");
+    }
+    return;
+  }
+  if (mode === "clock") {
+    if (btn === "a") { clk.h24 = !clk.h24; SFX.click(); }
+    else if (btn === "up" || btn === "down") { clk.chime = !clk.chime; SFX.chime(); }
+    else if (btn === "left" || btn === "right" || btn === "select") { clk.inv = !clk.inv; SFX.click(); }
+    else if (btn === "b") setMode("menu");
+    return;
+  }
+  if (mode === "led") {
+    if (btn === "a") {
+      const val = prompt("Nhập chữ chạy đèn LED (hỗ trợ tiếng Việt):", led.msg);
+      if (val && val.trim()) { led.msg = val.trim(); buildLed(); SFX.select(); }
+    } else if (btn === "left") { led.spd = Math.max(1, led.spd - 1); SFX.click(); }
+    else if (btn === "right") { led.spd = Math.min(5, led.spd + 1); SFX.click(); }
+    else if (btn === "up") { led.idx = (led.idx + 1) % LED_PRESETS.length; led.msg = LED_PRESETS[led.idx]; buildLed(); SFX.select(); }
+    else if (btn === "down") { led.idx = (led.idx + LED_PRESETS.length - 1) % LED_PRESETS.length; led.msg = LED_PRESETS[led.idx]; buildLed(); SFX.select(); }
+    else if (btn === "select") { led.inv = !led.inv; SFX.light(); }
+    else if (btn === "b") setMode("menu");
+  }
+}
+
+function update(dt) {
+  t += dt;
+  if (mode === "pet") {
+    if (pet.toastT > 0) pet.toastT -= dt;
+    if (pet.moodT > 0) { pet.moodT -= dt; if (pet.moodT <= 0) pet.mood = pet.sleep ? "sleep" : "idle"; }
+    pet.decay += dt;
+    if (pet.decay > 5) {
+      pet.decay = 0;
+      if (pet.sleep) pet.energy = Math.min(100, pet.energy + 4);
+      else { pet.hunger = Math.max(0, pet.hunger - 1); pet.happy = Math.max(0, pet.happy - 0.8); pet.energy = Math.max(0, pet.energy - 0.6); pet.hygiene = Math.max(0, pet.hygiene - 0.7); }
+    }
+  } else if (mode === "snake" && sn.phase === "playing") {
+    const iv = Math.max(0.065, 0.175 - Math.min(0.11, sn.score * 0.004));
+    sn.acc += dt;
+    while (sn.acc >= iv) {
+      sn.acc -= iv;
+      if (sn.q.length) sn.dir = sn.q.shift();
+      const h = { ...sn.body[0] };
+      if (sn.dir === "u") h.y--; else if (sn.dir === "d") h.y++; else if (sn.dir === "l") h.x--; else h.x++;
+      if (sn.wrap) { h.x = (h.x + 30) % 30; h.y = (h.y + 18) % 18; }
+      else if (h.x < 0 || h.x >= 30 || h.y < 0 || h.y >= 18) { sn.phase = "over"; SFX.over(); break; }
+      if (sn.body.slice(0, -1).some(s => s.x === h.x && s.y === h.y)) { sn.phase = "over"; SFX.over(); break; }
+      sn.body.unshift(h);
+      if (h.x === sn.food.x && h.y === sn.food.y) {
+        sn.score++; sn.hi = Math.max(sn.hi, sn.score); SFX.eat(); snSpawn();
+      } else sn.body.pop();
+    }
+  } else if (mode === "led") {
+    led.x += (led.spd * 14 + 10) * dt;
+    if (led.x > led.w + 8) led.x = -64;
+  }
+}
+
+function render() {
+  clear(0);
+  if (mode === "menu") {
+    rect(0, 0, 64, 8, 3); ctxt("POCKET RETRO", 1, 0);
+    const items = [["THU AO",["  #  #  "," ###### ","# #  # #","#  ##  #"," ###### ","  #  #  "]],["RAN",[" #####  ","     #  "," ### #  "," # # # #"," # ### #"," #      "]],["GIO",["  ####  "," # #  # "," # #  # "," # ## # "," #    # ","  ####  "]],["LED",["########","# # ## #","# #  # #","# #  # #","# # ## #","########"]]];
+    const pos = [[2,10],[33,10],[2,29],[33,29]];
+    items.forEach(([lbl, ic], i) => {
+      const [x, y] = pos[i], sel = i === menuIdx;
+      if (sel) { rect(x, y, 29, 17, 3); bmp(x+10, y+2, ic, Math.floor(t*4)%2?0:1, 3); txt(lbl, x+Math.floor((29-(lbl.length*4-1))/2), y+10, 0); }
+      else { stroke(x, y, 29, 17, 2); bmp(x+10, y+2, ic, 3, 0); txt(lbl, x+Math.floor((29-(lbl.length*4-1))/2), y+10, 3); }
+    });
+  } else if (mode === "pet") {
+    if (pet.stats) {
+      rect(0, 0, 64, 7, 3); ctxt("THONG SO", 1, 0);
+      [["NO",pet.hunger],["VUI",pet.happy],["LUC",pet.energy],["SAC",pet.hygiene]].forEach(([k,v], i) => {
+        txt(k, 3, 10+i*7, 3); bar(18, 10+i*7, 32, 5, v/100); txt(String(Math.round(v)), 52, 10+i*7, 3);
+      });
+      ctxt("A/B: QUAY LAI", 40, 2);
+    } else {
+      rect(0, 0, 64, 7, 3); txt("LV1", 2, 1, 0); txt(pet.sleep?"ZZZ":"THU AO", 20, 1, 0); txt(String(Math.round((pet.hunger+pet.happy+pet.energy+pet.hygiene)/4)), 51, 1, 0);
+      if (pet.toastT > 0) { rect(10, 9, 44, 7, 2); ctxt(pet.toast, 10, 0); }
+      for (let i = 6; i < 58; i++) px(i, 34, 1);
+      const bob = pet.sleep ? 0 : (Math.floor(t*2.2)%2 ? -1 : 0);
+      const sway = pet.sleep ? 0 : Math.round(Math.sin(t*1.4)*3);
+      const sp = pet.mood === "happy" ? PET_H : (pet.sleep ? PET_S : (Math.floor(t*2.2)%2 ? PET_A : PET_B));
+      bmp(24+sway, 18+bob, sp, 3, 1);
+      if (pet.sleep) { txt("Z", 42, 13 - (Math.floor(t*2)%3), 3); }
+      if (pet.mood === "happy") bmp(45, 13, [" # # ","#####"," ### ","  #  "], 3, 0);
+      for (let i = 0; i < 64; i++) px(i, 38, 2);
+      ["AN","CH","NG","TM","TT"].forEach((lbl, i) => {
+        const sx = 2 + i * 12;
+        if (i === pet.action) { rect(sx, 40, 11, 7, 3); txt(lbl, sx+2, 41, 0); }
+        else txt(lbl, sx+2, 41, 3);
+      });
+    }
+  } else if (mode === "snake") {
+    rect(0, 0, 64, 8, 3); txt("SC:"+sn.score, 2, 1, 0); const hs = "HI:"+sn.hi; txt(hs, 62-(hs.length*4-1), 1, 0);
+    stroke(1, 9, 62, 38, sn.wrap ? 2 : 3);
+    if (sn.phase === "title") {
+      ctxt("RAN SAN MOI", 15, 3); ctxt(sn.wrap?"< XUYEN TUONG >":"< CO TUONG >", 26, 2);
+      if (Math.floor(t*3)%2===0) ctxt("BAM A DE CHOI", 36, 3);
+    } else {
+      const fx = 2 + sn.food.x*2, fy = 10 + sn.food.y*2;
+      if (Math.floor(t*6)%2===0) rect(fx, fy, 2, 2, 3); else { px(fx,fy,3); px(fx+1,fy+1,3); }
+      sn.body.forEach((s, i) => rect(2+s.x*2, 10+s.y*2, 2, 2, i===0||i%2===0?3:2));
+      if (sn.phase === "paused") { rect(13,21,38,11,0); stroke(13,21,38,11,3); ctxt("TAM DUNG", 24, 3); }
+      if (sn.phase === "over") { rect(10,16,44,21,0); stroke(10,16,44,21,3); ctxt("THUA ROI!", 19, 3); ctxt("DIEM: "+sn.score, 26, 2); if (Math.floor(t*3)%2===0) ctxt("A: CHOI LAI", 31, 3); }
+    }
+  } else if (mode === "clock") {
+    const d = new Date();
+    let h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+    const wds = ["CN","THU 2","THU 3","THU 4","THU 5","THU 6","THU 7"];
+    rect(0, 0, 64, 7, 3); txt(wds[d.getDay()], 2, 1, 0); txt(clk.h24?"24H":(h>=12?"PM":"AM"), 44, 1, 0);
+    if (!clk.h24) h = h % 12 || 12;
+    const hh = String(h).padStart(2,"0"), mm = String(m).padStart(2,"0");
+    bmp(6, 12, CLOCK[hh[0]], 3, 0); bmp(18, 12, CLOCK[hh[1]], 3, 0);
+    if (s % 2 === 0) { rect(31, 16, 2, 3, 3); rect(31, 22, 2, 3, 3); }
+    bmp(36, 12, CLOCK[mm[0]], 3, 0); bmp(48, 12, CLOCK[mm[1]], 3, 0);
+    bar(6, 31, 41, 5, s/59); txt(String(s).padStart(2,"0"), 50, 31, 3);
+    for (let i = 2; i < 62; i++) px(i, 38, 1);
+    ctxt(`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`, 41, 3);
+    if (clk.inv) invert();
+  } else if (mode === "led") {
+    const ch = Math.floor(t * (led.spd + 3)) % 4;
+    for (let x = 0; x < 64; x++) { px(x, 1, (x+ch)%4===0?3:1); px(63-x, 46, (x+ch)%4===0?3:1); }
+    txt("LED", 2, 4, 2); txt("SPD:"+led.spd, 19, 4, 2); txt("RUN", 46, 4, 3);
+    const sx = Math.round(led.x);
+    for (let y = 0; y < 26; y++) for (let x = 0; x < 64; x++) {
+      const ix = sx + x; if (ix >= 0 && ix < led.w && led.bits[y*led.w + ix]) px(x, 11+y, 3);
+    }
+    ctxt("A:NHAP <>:TOC", 39, 2);
+    if (led.inv) invert();
+  }
+
+  // Draw LCD dot matrix to canvas
+  const th = THEMES[themeIdx];
+  const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  g.addColorStop(0, th.bgTop); g.addColorStop(1, th.bgBot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (th.led) {
+    const rg = ctx.createRadialGradient(256, 175, 10, 256, 175, 290);
+    rg.addColorStop(0, th.glow); rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const pad = 10, cw = (canvas.width - pad*2) / W, ch = (canvas.height - pad*2) / H;
+  const dw = cw * 0.82, dh = ch * 0.82;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = fb[y * W + x];
+    const rx = pad + x * cw + (cw - dw)/2, ry = pad + y * ch + (ch - dh)/2;
+    if (v > 0) {
+      ctx.fillStyle = "rgba(0,0,0,0.12)";
+      ctx.fillRect(rx + 1, ry + 1.2, dw, dh);
+    }
+    ctx.fillStyle = v === 0 ? th.off : v === 1 ? th.s1 : v === 2 ? th.s2 : th.on;
+    ctx.fillRect(rx, ry, dw, dh);
+  }
+}
+
+document.querySelectorAll("[data-btn]").forEach(el => {
+  el.addEventListener("click", () => handleBtn(el.dataset.btn));
+});
+document.getElementById("btnMode").addEventListener("click", () => {
+  const arr = ["menu","pet","snake","clock","led"];
+  setMode(arr[(arr.indexOf(mode) + 1) % arr.length]);
+});
+document.getElementById("btnLight").addEventListener("click", () => {
+  themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(); SFX.light();
+});
+document.getElementById("btnSound").addEventListener("click", () => {
+  soundOn = !soundOn; document.getElementById("sndDot").classList.toggle("off", !soundOn);
+  if (soundOn) SFX.select();
+});
+document.getElementById("btnMenu").addEventListener("click", () => {
+  if (mode !== "menu") setMode("menu"); else SFX.click();
+});
+window.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
+  if (k === "arrowup" || k === "w") handleBtn("up");
+  else if (k === "arrowdown" || k === "s") handleBtn("down");
+  else if (k === "arrowleft" || k === "a") handleBtn("left");
+  else if (k === "arrowright" || k === "d") handleBtn("right");
+  else if (k === "enter" || k === "z") handleBtn("a");
+  else if (k === "escape" || k === "x") handleBtn("b");
+  else if (k === "l") { themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(); SFX.light(); }
+  else if (k === "m") { const arr = ["menu","pet","snake","clock","led"]; setMode(arr[(arr.indexOf(mode)+1)%arr.length]); }
+});
+
+applyTheme();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  update(dt); render(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
