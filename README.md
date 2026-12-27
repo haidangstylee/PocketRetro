@@ -1,5 +1,9 @@
 # PocketRetro (iPhone 6s • Space Gray Handheld Console)
 
+<p align="center">
+  <img src="PocketRetro/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="160" alt="PocketRetro App Icon" />
+</p>
+
 Ứng dụng iOS mô phỏng một chiếc máy chơi game cầm tay **vỏ nhôm Space Gray** với:
 - **Màn hình LCD chấm ma trận 64×48 (4 mức sắc độ)** kèm bóng đổ kính, hiệu ứng lưu ảnh STN LCD nhẹ và viền bezel tối.
 - **Đèn nền retro 4 chế độ**: `DMG` (Xanh ô-liu cổ điển), `AMB` (Hổ phách ấm), `ICE` (Xanh băng), `OFF` (Phản quang không đèn).
